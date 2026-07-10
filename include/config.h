@@ -11,6 +11,17 @@ constexpr int        SCL_PIN    = 22;            // I2C clock
 constexpr gpio_num_t INT_GPIO   = GPIO_NUM_33;   // sensor GPIO1 (data-ready) -> ESP32, wakes us
 constexpr gpio_num_t XSHUT_GPIO = GPIO_NUM_25;   // sensor XSHUT (power-down)
 constexpr int        XSHUT_PIN  = 25;
+constexpr int        BUTTON_PIN = 0;             // user button: onboard BOOT btn = GPIO0, pressed = LOW (idle high via the board's pull-up)
+constexpr gpio_num_t BUTTON_GPIO = GPIO_NUM_0;   // same pin as gpio_num_t, for ext0 deep-sleep wake (GPIO0 is RTC-capable)
+
+// ---- Button gestures (one button, three actions; see main.cpp) ----
+// Onboard GPIO0 is a strapping pin, so WAKE is a quick TAP (not a hold) to avoid
+// booting into download mode. OFF is a deliberate long-press so a stray bump can't
+// silently shut down an unattended counter.
+//   double-click -> recalibrate    long-press -> off (deep sleep)    tap -> wake
+constexpr uint32_t BTN_DEBOUNCE_MS  = 30;        // ignore contact bounce shorter than this
+constexpr uint32_t BTN_LONGPRESS_MS = 1500;      // hold at least this long to count as a long-press (off)
+constexpr uint32_t BTN_DBLCLICK_MS  = 400;       // a 2nd press within this of the 1st release = double-click
 
 // ---- Detection tunables ----
 constexpr uint16_t STABLE_TOL_MM      = 75;      // +/- band around a baseline that counts as "at that scene"

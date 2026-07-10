@@ -54,7 +54,6 @@ void Detector::feed(uint16_t mm, uint32_t now) {
   adaptBOpen(mm, now);                       // learn the 2nd baseline from sustained far scenes
 
   bool broken = Sensor::tooClose(mm);        // a pass is only ever CLOSER than the baseline
-  bool inb    = Sensor::inBand(mm);
 
   switch (state) {
     case ARMED:
@@ -66,14 +65,14 @@ void Detector::feed(uint16_t mm, uint32_t now) {
       break;
 
     case TRACKING:
-      if (inb) {
-        Serial.print(F("[pass] back at ")); Serial.print(Sensor::whichB(mm));
-        Serial.print(F(" @ ")); Serial.print(mm);
-        Serial.print(F(" mm - settling ")); Serial.print(CLEAR_DEBOUNCE_MS / 1000); Serial.println(F("s"));
+      if (!broken) {                            // person left - beam cleared (rest, edge, or far)
+        Serial.print(F("[pass] beam clear @ ")); Serial.print(mm);
+        Serial.print(F(" mm (")); Serial.print(Sensor::whichB(mm));
+        Serial.print(F(") - settling ")); Serial.print(CLEAR_DEBOUNCE_MS / 1000); Serial.println(F("s"));
         settleStartMs = now; state = SETTLING;
       } else if (now - eventStartMs >= PASS_RETURN_MS) {
-        Serial.print(F("[pass] dropped: no return in ")); Serial.print(PASS_RETURN_MS / 1000);
-        Serial.println(F("s (door A / scene change)"));
+        Serial.print(F("[pass] dropped: still blocked after ")); Serial.print(PASS_RETURN_MS / 1000);
+        Serial.println(F("s (sustained obstruction)"));
         state = WAIT_RETURN;
       }
       break;
@@ -98,8 +97,8 @@ void Detector::feed(uint16_t mm, uint32_t now) {
       break;
 
     case WAIT_RETURN:
-      if (inb) {
-        Serial.print(F("[pass] recovered @ ")); Serial.print(mm); Serial.println(F(" mm - re-armed"));
+      if (!broken) {                            // obstruction gone (rest, edge, or far) - watch again
+        Serial.print(F("[pass] cleared @ ")); Serial.print(mm); Serial.println(F(" mm - re-armed"));
         state = ARMED;
       }
       break;
